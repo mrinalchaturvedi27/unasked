@@ -33,7 +33,7 @@ const say = ($: any, uuid: string, more: object = {}) =>
     ...more,
   })
 
-const log = ($: any, id: string, choice: string) =>
+const log = ($: any, id: string, choice: string, unsure = false) =>
   $.tool.call({
     tool: 'mcp__unasked__log_choice',
     tool_use_id: id,
@@ -41,7 +41,7 @@ const log = ($: any, id: string, choice: string) =>
     question: `Question ${id}?`,
     why: `reason ${id}`,
     alternatives: ['other'],
-    affects_results: true,
+    unsure,
   })
 
 const band = {
@@ -66,18 +66,17 @@ test('a logged choice shows above the box, opens to its reason, and goes once ke
 
   await log($, 'a', 'I left refunds out')
   await log($, 'b', 'I grouped by month')
-  expect((await ui.find({ key: 'now' }))?.text).toMatch(/I made 2 choices without asking you · I grouped by month/)
+  expect((await ui.find({ key: 'now' }))?.text).toMatch(/I made 2 choices without asking you · I left refunds out/)
 
   await ui.press({ key: 'now' })
   await ui.press({ key: 'now:a' })
   expect(await ui.find({ type: 'Text', text: /Why: reason a/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /Other options: other/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /affects your results/ })).toBeDefined()
+  expect(await ui.find({ key: 'want0:now:a' })).toBeDefined()
   await ui.press({ key: 'keep:now:a' })
   expect((await ui.find({ key: 'now' }))?.text).toMatch(/I made 1 choice without/)
   await ui.press({ key: 'keep:now:b' })
   expect(await ui.find({ key: 'now' })).toBeUndefined()
-  expect(await report($)).toMatch(/All chats: 2 logged, 2 kept, 0 changed, 0 never checked/)
+  expect(await report($)).toMatch(/All chats: 2 logged, 2 looked at, 0 changed, 2 kept, 0 never looked at/)
   await ui.unmount()
 
   // still there under the message, and nowhere else
@@ -101,9 +100,9 @@ test('changing a choice drafts a message, and sending it settles the choice', as
   // only drafted so far
   expect(await ui.find({ key: 'now' })).toBeDefined()
 
-  await $.prompt.submit({ text: `${drafts[0]}them included` })
+  await $.prompt.submit({ text: `${drafts[0]}them included` } as any)
   expect(await ui.find({ key: 'now' })).toBeUndefined()
-  expect(await report($)).toMatch(/All chats: 1 logged, 0 kept, 1 changed, 0 never checked/)
+  expect(await report($)).toMatch(/All chats: 1 logged, 1 looked at, 1 changed, 0 kept, 0 never looked at/)
   await ui.unmount()
 })
 
@@ -137,4 +136,68 @@ test('a choice without a sentence is refused, and the instructions are added las
   expect((await log($, 'a', ' ')).deny).toMatch(/plain sentence/)
   const { sections } = await $.prompt.compose({ model: 'm', promptModel: 'm', surfaces: [], tools: [], outputStyle: null, traits: [] } as any)
   expect(sections.map((s: any) => s.id)).toEqual(['intro', 'unasked:choices'])
+  // only where the list is drawn is Claude told not to repeat it
+  expect(sections[1]!.text).not.toMatch(/Do not describe logged choices again/)
+  const drawn = await $.prompt.compose({ model: 'm', promptModel: 'm', surfaces: ['terminal'], tools: [], outputStyle: null, traits: [] } as any)
+  expect(drawn.sections[1]!.text).toMatch(/Do not describe logged choices again/)
+})
+
+test('correcting one choice keeps the others for that request in view', async ($, on) => {
+  const drafts = engine(on)
+  await start($)
+  await say($, FIRST)
+  await log($, 'a', 'I left refunds out')
+  await log($, 'b', 'I grouped by month')
+  await log($, 'c', 'I left out the test order')
+  const ui = await $.ui.mount(band)
+  await ui.press({ key: 'now' })
+  await ui.press({ key: 'now:a' })
+  await ui.press({ key: 'want0:now:a' })
+  // one of Claude's own options: a whole sentence, ready to send, not sent
+  expect(drafts).toEqual(['You chose: "I left refunds out" Instead, I want: other'])
+  await $.prompt.submit({ text: drafts[0]! } as any)
+  await say($, SECOND)
+  expect((await ui.find({ key: 'now' }))?.text).toMatch(/I made 2 choices without/)
+  // an ordinary next message moves on, as before
+  await $.prompt.submit({ text: 'now make a chart' } as any)
+  await say($, '99999999-2222-4333-8444-555555555555')
+  expect(await ui.find({ key: 'now' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('the doubted choice leads, and looking without pressing is counted', async ($, on) => {
+  engine(on)
+  await start($)
+  await say($, FIRST)
+  await log($, 'a', 'I left refunds out')
+  await log($, 'b', 'I guessed the year', true)
+  await log($, 'c', 'I grouped by month')
+  const ui = await $.ui.mount(band)
+  expect((await ui.find({ key: 'now' }))?.text).toMatch(/3 choices without asking you · I guessed the year/)
+  expect(await report($)).toMatch(/3 logged, 0 looked at, 0 changed, 0 kept, 3 never looked at/)
+  await ui.press({ key: 'now' })
+  await ui.press({ key: 'now:b' })
+  expect(await ui.find({ type: 'Text', text: /Claude was not sure about this one/ })).toBeDefined()
+  await say($, SECOND)
+  expect(await report($)).toMatch(/3 logged, 3 looked at, 0 changed, 0 kept, 0 never looked at/)
+  await ui.unmount()
+})
+
+test('in the chat a logged choice is one plain line, and the full call when expanded', async ($, on) => {
+  engine(on)
+  await start($)
+  const call = (isExpanded: boolean) =>
+    ({
+      plugin: 'unasked',
+      component: 'ToolUse',
+      requestId: 'a',
+      surface: 'terminal',
+      props: { tool_use_id: 'a', tool: 'mcp__unasked__log_choice', input: { choice: 'I left refunds out' }, isRunning: false, isErrored: false, isInterrupted: false, isExpanded },
+    }) as any
+  const quiet = await $.ui.mount(call(false))
+  expect(await quiet.find({ type: 'Text', text: /Noted: I left refunds out/ })).toBeDefined()
+  await quiet.unmount()
+  const full = await $.ui.mount(call(true))
+  expect(await full.find({ type: 'Text', text: /engine row/ })).toBeDefined()
+  await full.unmount()
 })

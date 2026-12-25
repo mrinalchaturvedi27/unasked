@@ -8,13 +8,16 @@ export type Choice = {
   question: string
   why: string
   alternatives: string[]
-  affectsResults: boolean
+  /** Claude's own doubt: the person could easily want another option. Shown first. */
+  unsure: boolean
+  /** The person has had its list open. */
+  seen?: boolean
   /** `open` until the person keeps it or asks for something else. */
   status: 'open' | 'kept' | 'changed'
 }
 
 /** Counts across all chats, for judging whether the tool earns its place. */
-export type Totals = { logged: number; kept: number; changed: number }
+export type Totals = { logged: number; seen: number; kept: number; changed: number }
 
 declare module 'claude-code' {
   interface PluginState {
@@ -23,6 +26,10 @@ declare module 'claude-code' {
       choices: Choice[]
       /** The newest message a person sent. Kept with the conversation. */
       message: string
+      /** Earlier messages whose unchecked choices stay above the box: those being corrected. */
+      carried: string[]
+      /** The message being sent corrects a choice. */
+      correcting: boolean
       /** By line, or line and choice: whether the person has it open. */
       open: StateFamily<boolean>
     }

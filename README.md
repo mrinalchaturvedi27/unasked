@@ -16,10 +16,14 @@ Click it, then click a choice:
   ▾ ? I left refunds out of the totals
       Question: Do refunded sales count towards the total?
       Why: Refunded money went back, so counting it would overstate sales.
-      Other options: count every row, show refunds separately
-      This affects your results.
-      [ OK, keep it ]  [ Change it ]
+      Claude was not sure about this one.
+      [ OK, keep it ]
+      [ Instead: count every row ]
+      [ Instead: show refunds separately ]
+      [ Instead: something else ]
 ```
+
+Choices Claude was unsure about are listed first. In the chat itself each one is a single quiet line (`Noted: I left refunds out of the totals`), and Claude's reply does not describe them again.
 
 ## Install
 
@@ -47,10 +51,11 @@ To remove it: `claude plugin uninstall unasked@unasked`.
 3. Click the line, then a choice, to see the reason.
 4. Press a button:
    - **OK, keep it**: you agree. It is checked off, and the line goes when all are done.
-   - **Change it**: puts `You chose: "…" Instead, I want: ` in your input box. Finish the sentence and press Enter. Nothing is sent before that.
+   - **Instead: …**: one button for each other option Claude considered. It puts the whole correction in your input box, for example `You chose: "…" Instead, I want: count every row`. Press Enter to send it. Nothing is sent before that.
+   - **Instead: something else**: puts `You chose: "…" Instead, I want: ` in your input box. Finish the sentence and press Enter.
    - **Keep all**: shown when more than one is unchecked.
 
-The line above the box covers your newest message only. Older choices stay under the message they were made for.
+The line above the box covers your newest message only. Sending a correction does not count as moving on: the other choices for that request stay above the box until you send something else. Older choices stay under the message they were made for.
 
 | Mark | Meaning |
 |---|---|
@@ -58,7 +63,7 @@ The line above the box covers your newest message only. Older choices stay under
 | `✓` | You kept it |
 | `↻` | You asked for something else |
 
-`/unasked` shows how many choices were logged, kept, changed and never checked.
+`/unasked` shows how many choices were logged, looked at, changed, kept and never looked at. Opening a list counts as looking at what is in it.
 
 ## What it does not do
 
@@ -66,11 +71,15 @@ The line above the box covers your newest message only. Older choices stay under
 - **It tells you afterwards.** It does not block or undo anything. Permission prompts and Claude's own questions still do their jobs.
 - **The reason is Claude's own account**, and can be incomplete.
 - **It works in Claude Code only.** The buttons were tested in the terminal version; the desktop and mobile apps are untested.
-- **It uses some tokens.** Every request carries about 300 words of instructions, and each logged choice is an extra tool call.
+- **It uses tokens and time.** Every request carries about 300 words of instructions, and each logged choice is an extra tool call. On a small report task with six choices, replies took about half as many output tokens again and about ten seconds longer.
+- **Changes of meaning in rewritten text can go unlogged.** In tests, Claude sometimes turned "may slip" into "slips" while shortening notes, and logged nothing.
+- **Claude sometimes logs two decisions as one**, such as "I left out refunded, pending and cancelled orders". Use "something else" to change one half.
+- **A message you type while Claude is still working** takes the line away early. The choices stay under the earlier message.
+- **Where no list is drawn** (`claude -p`, the SDK), Claude describes its choices in the reply as usual.
 
 ## Privacy
 
-It makes no network requests of its own and reads no files. Choices are saved in the chat's own transcript, on your computer. Only three counts (logged, kept, changed) are kept across chats. Like the rest of a chat, choices pass through Claude itself.
+It makes no network requests of its own and reads no files. Choices are saved in the chat's own transcript, on your computer. Only four counts (logged, looked at, kept, changed) are kept across chats. Like the rest of a chat, choices pass through Claude itself.
 
 ## More
 

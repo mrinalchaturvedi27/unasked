@@ -29,7 +29,7 @@ export const fromInput = (
     question: text(input.question),
     why: text(input.why),
     alternatives: others.map(text).filter(Boolean).slice(0, 5),
-    affectsResults: input.affects_results === true,
+    unsure: input.unsure === true,
     status: 'open',
   }
 }
@@ -48,9 +48,19 @@ export const settle = (
 ): Choice[] =>
   list.map(c => (c.status === 'open' && ids.includes(c.id) ? { ...c, status } : c))
 
-/** The start of a correction. The person finishes the sentence. */
-export const draftFor = (c: Choice) => `You chose: "${c.choice}" Instead, I want: `
+/** A correction: complete when the person picked one of Claude's other options, else theirs to finish. */
+export const draftFor = (c: Choice, want = '') => `You chose: "${c.choice}" Instead, I want: ${want}`
 
-/** The open choices a message corrects: those whose draft it still contains. */
+/** The ones Claude doubted come first; otherwise the order they were made in. */
+export const inOrder = (list: readonly Choice[]): Choice[] =>
+  [...list.filter(c => c.unsure), ...list.filter(c => !c.unsure)]
+
+/** Mark as looked at; the ids that were not before. */
+export const unseen = (list: readonly Choice[], ids: readonly string[]) =>
+  list.filter(c => !c.seen && ids.includes(c.id)).map(c => c.id)
+export const see = (list: readonly Choice[], ids: readonly string[]): Choice[] =>
+  list.map(c => (ids.includes(c.id) ? { ...c, seen: true } : c))
+
+/** The open choices a message corrects: those it still quotes, whatever was edited around the quote. */
 export const correctedBy = (list: readonly Choice[], message: string) =>
-  list.filter(c => c.status === 'open' && message.includes(draftFor(c).trim())).map(c => c.id)
+  list.filter(c => c.status === 'open' && message.includes(`"${c.choice}"`)).map(c => c.id)
