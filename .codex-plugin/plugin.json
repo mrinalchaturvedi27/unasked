@@ -1,6 +1,6 @@
 {
   "name": "unasked",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "See the choices Codex made without asking and correct them by number.",
   "author": { "name": "Aditya Chaturvedi" },
   "license": "MIT",

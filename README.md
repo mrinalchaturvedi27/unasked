@@ -1,55 +1,20 @@
+![Claude finishes a sales report. An orange line says it made 2 choices without asking. Clicking it shows that pending orders were left out, and one more click drafts the correction.](assets/demo.gif)
+
 # unasked
 
-Available for [Claude Code](#claude-code) and [Codex CLI](#codex-cli). Each CLI picks its own hooks from the same folder.
+**Catch the choices Claude made without asking you.**
 
-## Codex CLI
-
-Codex puts a numbered list in its reply. It marks uncertain choices with `?` and puts them first.
-
-```text
-Total net sales: $80
-
-Choices
-1. ? I subtracted $20 in refunds to show net sales. Gross sales were $100.
-2. I excluded pending orders because payment hasn't cleared.
-3. I excluded cancelled orders because the sales didn't go through.
-```
-
-Reply with something like `Change 1 to gross sales. Keep the rest.` Codex uses the conversation to interpret the numbers. You can also ask why it made a choice. If you requested an exact output format, Codex may leave the list out.
-
-With Codex CLI, Node.js 24 and tmux on your PATH, run this from the checkout (tested with Codex CLI 0.180.0).
-
-```bash
-node codex/install.mjs
-```
-
-The installer adds the plugin and enables the clickable panel in your zsh or Bash startup file. Open a new terminal outside tmux and run `codex`. In Codex, open [`/hooks`](https://developers.openai.com/codex/hooks#review-and-trust-hooks) to review and trust the `unasked` UserPromptSubmit hook. To remove the plugin and shell setup, run `node codex/install.mjs --uninstall` from the checkout.
-
-The hook adds instructions to each prompt. A local MCP tool records choices in the conversation. Neither component reads project data or maintains a separate history. The model can miss decisions or misinterpret a correction, especially after older messages leave context.
-
-### Clickable panel for Codex
-
-The setup covers `codex`, `codex resume` and `codex fork` in an interactive terminal outside tmux. Standalone commands such as `codex exec` and `codex --help` go directly to the CLI. A Bash login shell needs to load `~/.bashrc` from its login profile for the setup to apply there.
-
-For an initial prompt or options before a subcommand, invoke the launcher directly. Substitute the path to your checkout and pass it your Codex arguments.
+[![CI](https://github.com/mrinalchaturvedi27/unasked/actions/workflows/ci.yml/badge.svg)](https://github.com/mrinalchaturvedi27/unasked/actions/workflows/ci.yml) [![MIT licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 ```sh
-node ~/Developer/unasked/codex/interactive.mjs
+claude plugin install unasked --marketplace mrinalchaturvedi27/unasked
 ```
 
-Use `command codex` to start the CLI with the numbered list for one session. The launcher only applies to new sessions.
+Then start a new chat. **[Try it in your browser](https://mrinalchaturvedi27.github.io/unasked/demo/)** without installing anything.
 
-On Windows, run the launcher and Codex inside WSL. The launcher uses Node.js 24 and tmux (tested with 3.8a on macOS). It starts a private tmux session. Codex may show a warning about running in embedded mode because the launcher supplies a session-specific tool configuration.
+For [Claude Code](#how-it-looks) with support for mods (function hooks), built and tested on 2.1.358. It also works with [Codex CLI](#codex-cli), with a longer setup.
 
-When choices are available, press **Control+G** on Mac (⌃G) or **Ctrl+G** on Windows with WSL and tmux. Press it again to close the panel. **F6** and **Ctrl+B** followed by **u** still work as alternatives. Use **↑/↓** to move, **Enter** to select, **←** to go back and **Esc** to close the panel and return to Codex. Selecting **Instead** returns focus to the editable draft. Only a separate Enter in Codex submits it.
-
-1. You can also click **Unasked** below Codex to expand the list. Click a choice for the reason and alternatives. Scroll for more rows.
-2. **Keep** dismisses a choice locally. **Dismiss all** clears the panel.
-3. With the Codex prompt open, click **Instead** to paste a correction at the cursor. **Something else** leaves the new value blank. Review the draft and press Enter yourself. The panel marks the choice **Draft inserted**. Use **Dismiss** to clear it or **Edit again** to insert another draft.
-
-Only `log_choice` calls reach the panel. Codex can still list choices in prose without calling the tool. The panel holds the last 100 entries in memory for this launch, including across chat switches. It cannot see whether you submitted a draft, so dismiss reviewed choices manually. Exit Codex to close the panel. Detaching ends this private session. The `/unasked` counts are specific to Claude Code.
-
-## Claude Code
+## How it looks
 
 **Permissions control what Claude can do. This shows what Claude assumed.**
 
@@ -81,30 +46,13 @@ Click a choice to see it alone, with its reason and buttons:
 
 In the chat itself each one is a single quiet line (`Noted: I left refunds out of the totals`), and Claude's reply does not describe them again.
 
-### Install
+To remove it: `claude plugin uninstall unasked@unasked`. To try a copy of this repository in one chat without installing it: `claude --plugin-dir <folder>`.
 
-You need Claude Code with support for mods (function hooks). It was built and tested on 2.1.358. Nothing else is required.
-
-From this folder, in a terminal:
-
-```bash
-claude plugin marketplace add ~/Developer/unasked
-claude plugin install unasked@unasked
-```
-
-Then start a new chat. To try it in one chat without installing it:
-
-```bash
-claude --plugin-dir ~/Developer/unasked
-```
-
-To remove it: `claude plugin uninstall unasked@unasked`.
-
-### Use
+## Use
 
 1. Ask Claude for things as usual.
 2. Look above the input box. No line means there is nothing to check.
-3. Click the line, then a choice, to see the reason. Click the top line again to go back to the list.
+3. Click the line, then a choice, to see the reason. Click the top line again to go back to the list. Clicking needs fullscreen mode (`/tui fullscreen`). Without it, press **Ctrl+X** then **Tab** to reach the line, **Tab** to move and **Enter** to press.
 4. Press a button:
    - **OK, keep it**: you agree. It is checked off, and the line goes when all are done.
    - **Instead: …**: one button for each other option Claude considered. It puts the whole correction in your input box, for example `You chose: "…" Instead, I want: count every row`. Press Enter to send it. Nothing is sent before that.
@@ -134,6 +82,58 @@ The line above the box covers your newest message only. Sending a correction doe
 - **In a short terminal window** (about 24 rows) the "Question" line is left out, and a choice with three or more other options can still need a scroll to reach its last buttons.
 - **Where no list is drawn** (`claude -p`, the SDK), Claude describes its choices in the reply as usual.
 
+## Codex CLI
+
+Codex puts a numbered list in its reply. It marks uncertain choices with `?` and puts them first.
+
+```text
+Total net sales: $80
+
+Choices
+1. ? I subtracted $20 in refunds to show net sales. Gross sales were $100.
+2. I excluded pending orders because payment hasn't cleared.
+3. I excluded cancelled orders because the sales didn't go through.
+```
+
+Reply with something like `Change 1 to gross sales. Keep the rest.` Codex uses the conversation to interpret the numbers. You can also ask why it made a choice. If you requested an exact output format, Codex may leave the list out.
+
+With Codex CLI, Node.js 24 and tmux on your PATH, run this where you want to keep the folder (tested with Codex CLI 0.180.0).
+
+```bash
+git clone https://github.com/mrinalchaturvedi27/unasked.git
+node unasked/codex/install.mjs
+```
+
+The installer adds the plugin and enables the clickable panel in your zsh or Bash startup file. Open a new terminal outside tmux and run `codex`. In Codex, open [`/hooks`](https://developers.openai.com/codex/hooks#review-and-trust-hooks) to review and trust the `unasked` UserPromptSubmit hook. To remove the plugin and shell setup, run `node codex/install.mjs --uninstall` from the checkout.
+
+The hook adds instructions to each prompt. A local MCP tool records choices in the conversation. Neither component reads project data or maintains a separate history. The model can miss decisions or misinterpret a correction, especially after older messages leave context.
+
+### Clickable panel for Codex
+
+The setup covers `codex`, `codex resume` and `codex fork` in an interactive terminal outside tmux. Standalone commands such as `codex exec` and `codex --help` go directly to the CLI. A Bash login shell needs to load `~/.bashrc` from its login profile for the setup to apply there.
+
+For an initial prompt or options before a subcommand, invoke the launcher directly. Substitute the path to your checkout and pass it your Codex arguments.
+
+```sh
+node ~/unasked/codex/interactive.mjs
+```
+
+Use `command codex` to start the CLI with the numbered list for one session. The launcher only applies to new sessions.
+
+On Windows, run the launcher and Codex inside WSL. The launcher uses Node.js 24 and tmux (tested with 3.8a on macOS). It starts a private tmux session. Codex may show a warning about running in embedded mode because the launcher supplies a session-specific tool configuration.
+
+When choices are available, press **Control+G** on Mac (⌃G) or **Ctrl+G** on Windows with WSL and tmux. Press it again to close the panel. **F6** and **Ctrl+B** followed by **u** still work as alternatives. Use **↑/↓** to move, **Enter** to select, **←** to go back and **Esc** to close the panel and return to Codex. Selecting **Instead** returns focus to the editable draft. Only a separate Enter in Codex submits it.
+
+1. You can also click **Unasked** below Codex to expand the list. Click a choice for the reason and alternatives. Scroll for more rows.
+2. **Keep** dismisses a choice locally. **Dismiss all** clears the panel.
+3. With the Codex prompt open, click **Instead** to paste a correction at the cursor. **Something else** leaves the new value blank. Review the draft and press Enter yourself. The panel marks the choice **Draft inserted**. Use **Dismiss** to clear it or **Edit again** to insert another draft.
+
+Only `log_choice` calls reach the panel. Codex can still list choices in prose without calling the tool. The panel holds the last 100 entries in memory for this launch, including across chat switches. It cannot see whether you submitted a draft, so dismiss reviewed choices manually. Exit Codex to close the panel. Detaching ends this private session. The `/unasked` counts are specific to Claude Code.
+
+### Build your own Codex panel
+
+The launcher uses [Foldpane](foldpane/README.md), a standalone Node.js package in this checkout. [The adapter](codex/panel.mjs) maps each logged decision to a panel item. To try the SDK without the plugin, run `node foldpane/examples/prompts.mjs` or `node foldpane/examples/review.mjs`. Both open a new Codex session.
+
 ## Privacy
 
 The plugin makes no network requests of its own. Choices pass through the model and follow your CLI's chat history settings. Claude Code also keeps four counts across chats (logged, looked at, kept, changed).
@@ -142,10 +142,8 @@ The plugin makes no network requests of its own. Choices pass through the model 
 
 - [docs/PRODUCT.md](docs/PRODUCT.md): the idea, how it differs from what exists, and how to tell if it is worth it
 - [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md): the code
+- [CONTRIBUTING.md](CONTRIBUTING.md): set up, run the checks and send a pull request
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version
 - [CLAUDE.md](CLAUDE.md): rules for coding agents working here
 
-MIT licensed.
-
-## Build your own Codex panel
-
-The launcher uses [Foldpane](foldpane/README.md), a standalone Node.js package in this checkout. [The adapter](codex/panel.mjs) maps each logged decision to a panel item. To try the SDK without the plugin, run `node foldpane/examples/prompts.mjs` or `node foldpane/examples/review.mjs`. Both open a new Codex session.
+MIT licensed. This community project is independent of Anthropic and OpenAI.
