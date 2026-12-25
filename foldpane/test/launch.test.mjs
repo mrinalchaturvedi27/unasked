@@ -1,0 +1,78 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
+
+const script = resolve(import.meta.dirname, '../examples/prompts.mjs')
+const which = name => execFileSync('/bin/sh', ['-c', 'command -v ' + name], { encoding: 'utf8' }).trim()
+// Stands in for Codex: enables bracketed paste, prints its input and exits on q.
+const codex = `#!${process.execPath}
+process.stdin.setRawMode(true)
+console.log('\\x1b[?2004hREADY ' + process.env.TMUX.split(',')[0] + ' END')
+process.stdin.on('data', data => String(data) === 'q' ? process.exit() : console.log(JSON.stringify(String(data))))
+`
+
+// Runs the launcher in an outer terminal whose PATH holds only the named tools.
+function start(t, tools) {
+  const cwd = mkdtempSync('/tmp/kit-test-')
+  const bin = cwd + '/bin'
+  mkdirSync(bin)
+  for (const name of tools) {
+    if (name === 'codex') writeFileSync(bin + '/codex', codex, { mode: 0o755 })
+    else symlinkSync(name === 'node' ? process.execPath : which(name), bin + '/' + name)
+  }
+  const outer = which('tmux')
+  const tmux = (...args) => execFileSync(outer, ['-S', cwd + '/tmux', '-f', '/dev/null', ...args],
+    { cwd, encoding: 'utf8', timeout: 5000 })
+  t.after(() => {
+    try { tmux('kill-server') } catch {}
+    rmSync(cwd, { recursive: true, force: true })
+  })
+  tmux('new-session', '-d', '-x', '180', '-y', '30', '/usr/bin/env', '-u', 'TMUX', '-u', 'TMUX_PANE',
+    'PATH=' + bin, 'SHELL=/bin/sh', '/bin/sh', '-c', 'node "$1"; echo "EXIT=$?"; read -r _', 'sh', script)
+  return {
+    keys: (...args) => tmux('send-keys', ...args),
+    async visible(value) {
+      let screen
+      for (let attempt = 0; attempt < 100; attempt++) {
+        screen = tmux('capture-pane', '-p')
+        if (screen.includes(value)) return screen
+        await wait(50)
+      }
+      assert.fail('Expected ' + value + ' in ' + screen)
+    },
+  }
+}
+
+test('launch opens the panel, inserts a draft and cleans up on exit', async t => {
+  const { keys, visible } = start(t, ['node', 'tmux', 'codex'])
+  const dir = dirname((await visible(' END')).match(/READY (\S+) END/)[1])
+  await visible('Prompt library · 2 to review · Ctrl+G')
+  assert.ok(existsSync(dir))
+  for (const shortcut of [['F6'], ['C-b', 'u']]) {
+    keys(...shortcut)
+    await visible('▶ › Reproduce a bug')
+    keys('Escape')
+    await visible('▸ Prompt library')
+  }
+  keys('C-g')
+  await visible('▶ › Reproduce a bug')
+  keys('Enter')
+  await visible('▶ Investigate')
+  keys('Enter')
+  await visible('200~Find the smallest reproduction')
+  await visible('Draft inserted')
+  keys('q')
+  await visible('EXIT=0')
+  assert.ok(!existsSync(dir), 'Expected the private session folder to be removed')
+})
+
+for (const missing of ['codex', 'tmux']) {
+  test('launch names ' + missing + ' when it is missing', async t => {
+    const { visible } = start(t, ['node', 'tmux', 'codex'].filter(name => name !== missing))
+    const screen = await visible('EXIT=1')
+    assert.match(screen, new RegExp('Error: Could not find ' + missing + '\\.'))
+  })
+}
