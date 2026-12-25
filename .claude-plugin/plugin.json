@@ -1,0 +1,9 @@
+{
+  "name": "unasked",
+  "version": "0.1.0",
+  "description": "Shows the choices Claude made without asking you, in one clickable line",
+  "author": { "name": "Aditya Chaturvedi" },
+  "license": "MIT",
+  "keywords": ["assumptions", "decisions", "review", "transparency"],
+  "types": "./types/index.d.ts"
+}

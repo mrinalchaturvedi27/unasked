@@ -1,0 +1,6 @@
+{
+  "name": "unasked",
+  "description": "Shows the choices Claude made without asking you",
+  "owner": { "name": "Aditya Chaturvedi" },
+  "plugins": [{ "name": "unasked", "source": "./", "description": "Shows the choices Claude made without asking you, in one clickable line" }]
+}
