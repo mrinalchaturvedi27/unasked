@@ -2,6 +2,18 @@
 
 ![Clicking the orange line above the input box, then a choice, then a button that drafts the correction.](../assets/demo-claude.gif)
 
+## Set up
+
+You need a version of Claude Code with support for mods (function hooks). It was built and tested on 2.1.358.
+
+```sh
+claude plugin install unasked --marketplace mrinalchaturvedi27/unasked
+```
+
+Then start a new chat. To click with the mouse, turn on fullscreen mode with `/tui fullscreen`.
+
+## What you see
+
 A line appears above your input box when Claude made choices you did not ask for:
 
 ```
@@ -69,3 +81,5 @@ The line above the box covers your newest message only. Sending a correction doe
 ## Privacy
 
 The plugin makes no network requests of its own. Choices pass through the model and follow your chat history settings. Claude Code also keeps four counts across chats (logged, looked at, kept, changed).
+
+This community project is independent of Anthropic and OpenAI. The demo replays a real session, sped up, with account details hidden.

@@ -2,6 +2,10 @@
 
 ![Clicking the Unasked panel under Codex, then a choice, then a button that drafts the correction.](../assets/demo-codex.gif)
 
+In short: install it with the command below, open a new terminal, run `codex`, and trust the `unasked` hook in `/hooks`. You need Node.js 24 and tmux.
+
+## What you see
+
 Codex puts a numbered list in its reply, and the same choices open in a clickable panel below it. It marks uncertain choices with `?` and puts them first.
 
 ```text
@@ -14,6 +18,8 @@ Choices
 ```
 
 Reply with something like `Change 1 to gross sales. Keep the rest.` Codex uses the conversation to interpret the numbers. You can also ask why it made a choice. If you requested an exact output format, Codex may leave the list out.
+
+## Set up
 
 With Codex CLI, Node.js 24 and tmux on your PATH, run this where you want to keep the folder:
 
@@ -54,3 +60,5 @@ The launcher uses [Foldpane](../foldpane/README.md), a standalone Node.js packag
 ## Privacy
 
 The plugin makes no network requests of its own. Choices pass through the model and follow Codex's chat history settings.
+
+This community project is independent of Anthropic and OpenAI. The demo replays a real session, sped up, with account details hidden.
