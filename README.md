@@ -1,6 +1,6 @@
 ![The same request in Claude Code, then in Codex CLI. Each writes a sales report and lists the choices it made without asking, such as leaving out pending orders or refunds. One click drafts a correction.](assets/demo.gif)
 
-# unasked
+<h1><img src="assets/wordmark.png" alt="unasked" width="320"></h1>
 
 **Catch the choices your AI made without asking you.** For Claude Code and Codex CLI.
 
@@ -158,4 +158,4 @@ The plugin makes no network requests of its own. Choices pass through the model 
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version
 - [CLAUDE.md](CLAUDE.md): rules for coding agents working here
 
-MIT licensed. This community project is independent of Anthropic and OpenAI.
+MIT licensed. This community project is independent of Anthropic and OpenAI. The demos replay real sessions, sped up, over a [photo by Francesco Ungaro](https://www.pexels.com/photo/1525041/).
