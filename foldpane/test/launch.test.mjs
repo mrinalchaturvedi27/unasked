@@ -109,6 +109,20 @@ test('a draft is never inserted into a shell', async t => {
   assert.doesNotMatch(await visible('Not inserted'), /Find the smallest reproduction/)
 })
 
+test('a draft is never inserted into a program the tool opened', async t => {
+  // bash plays the tool. Job control puts the program it opens in front.
+  const { keys, visible } = start(t, ['node', 'tmux', 'bash', 'codex'],
+    'bash', '--norc', '--noprofile', '-c', 'set -m; codex; true')
+  await visible(' END')
+  await visible('Prompt library')
+  keys('C-g')
+  await visible('▶ › Reproduce a bug')
+  keys('Enter')
+  await visible('▶ Investigate')
+  keys('Enter')
+  assert.doesNotMatch(await visible('Not inserted'), /Find the smallest reproduction/)
+})
+
 test('the command names a tool that does not exist', async t => {
   const { visible } = start(t, ['node', 'tmux'], 'unknown')
   assert.match(await visible('EXIT=1'), /Could not find unknown\./)

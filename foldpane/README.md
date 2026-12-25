@@ -12,7 +12,7 @@ npx github:mrinalchaturvedi27/foldpane claude   # or codex
 
 **[Try it in your browser](https://mrinalchaturvedi27.github.io/foldpane/demo/)** without installing anything.
 
-You need Node.js 24, tmux and your AI tool on your PATH. Start it outside tmux. The automated tests run on macOS and Linux. Windows users would need to run everything inside WSL, which is untested.
+You need Node.js 24, tmux 3.3 or newer and your AI tool on your PATH. Start it outside tmux. The automated tests run on macOS and Linux. Windows users would need to run everything inside WSL, which is untested.
 
 | Tool | Status |
 | --- | --- |
@@ -96,7 +96,7 @@ See [index.d.ts](index.d.ts) for the full API. A repeated id updates the existin
 
 - Foldpane runs your installed tool in a private tmux session.
 - This is a separate pane. It cannot read the tool's conversation, detect a sent draft, or guarantee the prompt is focused. Close dialogs before selecting a draft.
-- Drafts use bracketed paste at the current cursor. Control characters and line breaks become spaces. Foldpane never presses Enter for you. It refuses to insert a draft into a shell or into a program your tool has opened, such as an editor. Review all draft text before sending.
+- Drafts use bracketed paste at the current cursor. Control characters and line breaks become spaces. Foldpane never presses Enter for you. It refuses to insert a draft into a shell or into a program your tool has opened, such as an editor. With tmux 3.7 or newer it also refuses if your tool does not support bracketed paste. Older versions can't report that, so such a tool would receive the draft as plain typing, still without Enter. Review all draft text before sending.
 - Panel state lives in memory. The SDK uses local sockets and makes no external network requests. Your AI tool and your own server can use their normal connections.
 - Long labels can be clipped. The current launcher supports one panel per session.
 

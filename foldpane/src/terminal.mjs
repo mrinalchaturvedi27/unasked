@@ -21,12 +21,12 @@ export function mount(options, socket, target) {
   }
 
   // Paste only into the tool the launcher started. Refuse a shell, a program
-  // the tool opened (such as an editor), a scrollback view or a terminal that
-  // would treat pasted text as typing.
+  // the tool opened (such as an editor), a scrollback view or a tool that would
+  // treat pasted text as typing. tmux before 3.7 leaves that last flag empty.
   function acceptsPaste() {
     const state = tmux(['display-message', '-p', '-t', target,
       '#{pane_in_mode}:#{bracket_paste_flag}:#{pane_pid}:#{pane_current_command}']).stdout?.trim()
-    const [, pid, command] = state?.match(/^0:1:(\d+):(.+)$/) ?? []
+    const [, pid, command] = state?.match(/^0:1?:(\d+):(.+)$/) ?? []
     if (!pid || /^-?(?:sh|bash|zsh|fish|dash|ksh|tcsh|csh|nu|pwsh)$/.test(command)) return false
     const foreground = spawnSync('ps', ['-o', 'tpgid=', '-p', pid], { encoding: 'utf8' })
     return foreground.stdout?.trim() === pid
