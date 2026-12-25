@@ -1,11 +1,57 @@
 {
   "name": "foldpane",
-  "version": "0.1.0",
-  "description": "Collapsible terminal panels with keyboard navigation, mouse controls and editable drafts. Supports Codex CLI via tmux.",
+  "version": "1.0.0",
+  "description": "Put clickable buttons under Codex CLI that write your next prompt.",
+  "keywords": [
+    "codex",
+    "codex-cli",
+    "cli",
+    "tmux",
+    "terminal",
+    "tui",
+    "prompts",
+    "developer-tools"
+  ],
+  "homepage": "https://mrinalchaturvedi27.github.io/foldpane/demo/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mrinalchaturvedi27/foldpane.git"
+  },
+  "bugs": "https://github.com/mrinalchaturvedi27/foldpane/issues",
+  "author": "Mrinal Chaturvedi",
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=24" },
-  "exports": { ".": { "types": "./index.d.ts", "default": "./index.mjs" } },
-  "files": ["index.mjs", "index.d.ts", "src", "examples", "LICENSE", "README.md"],
-  "scripts": { "test": "node --test test/*.test.mjs" }
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "foldpane": "cli.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.mjs"
+    }
+  },
+  "files": [
+    "cli.mjs",
+    "index.mjs",
+    "index.d.ts",
+    "src",
+    "examples",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "lint": "eslint .",
+    "types": "tsc"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "typescript": "^7.1.2"
+  }
 }

@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync 
 import { dirname, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 
-const script = resolve(import.meta.dirname, '../examples/prompts.mjs')
+const cli = resolve(import.meta.dirname, '../cli.mjs')
 const which = name => execFileSync('/bin/sh', ['-c', 'command -v ' + name], { encoding: 'utf8' }).trim()
 // Stands in for Codex: enables bracketed paste, prints its input and exits on q.
 const codex = `#!${process.execPath}
@@ -15,7 +15,7 @@ process.stdin.on('data', data => String(data) === 'q' ? process.exit() : console
 `
 
 // Runs the launcher in an outer terminal whose PATH holds only the named tools.
-function start(t, tools) {
+function start(t, tools, ...args) {
   const cwd = mkdtempSync('/tmp/kit-test-')
   const bin = cwd + '/bin'
   mkdirSync(bin)
@@ -23,6 +23,8 @@ function start(t, tools) {
     if (name === 'codex') writeFileSync(bin + '/codex', codex, { mode: 0o755 })
     else symlinkSync(name === 'node' ? process.execPath : which(name), bin + '/' + name)
   }
+  // npx also starts the command through a link.
+  symlinkSync(cli, bin + '/foldpane')
   const outer = which('tmux')
   const tmux = (...args) => execFileSync(outer, ['-S', cwd + '/tmux', '-f', '/dev/null', ...args],
     { cwd, encoding: 'utf8', timeout: 5000 })
@@ -31,7 +33,8 @@ function start(t, tools) {
     rmSync(cwd, { recursive: true, force: true })
   })
   tmux('new-session', '-d', '-x', '180', '-y', '30', '/usr/bin/env', '-u', 'TMUX', '-u', 'TMUX_PANE',
-    'PATH=' + bin, 'SHELL=/bin/sh', '/bin/sh', '-c', 'node "$1"; echo "EXIT=$?"; read -r _', 'sh', script)
+    'PATH=' + bin, 'SHELL=/bin/sh', '/bin/sh', '-c', 'node "$0" "$@"; echo "EXIT=$?"; read -r _',
+    bin + '/foldpane', ...args)
   return {
     keys: (...args) => tmux('send-keys', ...args),
     async visible(value) {
@@ -73,6 +76,16 @@ for (const missing of ['codex', 'tmux']) {
   test('launch names ' + missing + ' when it is missing', async t => {
     const { visible } = start(t, ['node', 'tmux', 'codex'].filter(name => name !== missing))
     const screen = await visible('EXIT=1')
-    assert.match(screen, new RegExp('Error: Could not find ' + missing + '\\.'))
+    assert.match(screen, new RegExp('Could not find ' + missing + '\\.'))
   })
 }
+
+test('the command opens the panel it was asked for', async t => {
+  const { visible } = start(t, ['node', 'tmux', 'codex'], 'review')
+  await visible('No tracked changes available')
+})
+
+test('the command explains itself when the panel is unknown', async t => {
+  const { visible } = start(t, ['node'], 'unknown')
+  assert.match(await visible('EXIT=1'), /Usage: foldpane/)
+})
