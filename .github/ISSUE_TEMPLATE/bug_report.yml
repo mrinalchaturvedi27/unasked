@@ -16,8 +16,8 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Ask Claude to ...
-        2. Click the line above the input box
+        1. In Claude Code or Codex, ask for ...
+        2. Click the line above the input box, or open the panel
     validations:
       required: true
   - type: textarea

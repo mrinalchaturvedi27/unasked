@@ -1,24 +1,35 @@
-![Claude finishes a sales report. An orange line says it made 2 choices without asking. Clicking it shows that pending orders were left out, and one more click drafts the correction.](assets/demo.gif)
+![The same request in Claude Code, then in Codex CLI. Each writes a sales report and lists the choices it made without asking, such as leaving out pending orders or refunds. One click drafts a correction.](assets/demo.gif)
 
 # unasked
 
-**Catch the choices Claude made without asking you.**
+**Catch the choices your AI made without asking you.** For Claude Code and Codex CLI.
 
 [![CI](https://github.com/mrinalchaturvedi27/unasked/actions/workflows/ci.yml/badge.svg)](https://github.com/mrinalchaturvedi27/unasked/actions/workflows/ci.yml) [![MIT licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 ```sh
+# Claude Code
 claude plugin install unasked --marketplace mrinalchaturvedi27/unasked
+
+# Codex CLI
+git clone https://github.com/mrinalchaturvedi27/unasked.git && node unasked/codex/install.mjs
 ```
 
-Then start a new chat. **[Try it in your browser](https://mrinalchaturvedi27.github.io/unasked/demo/)** without installing anything.
+**[Try it in your browser](https://mrinalchaturvedi27.github.io/unasked/demo/)** without installing anything.
 
-For [Claude Code](#how-it-looks) with support for mods (function hooks), built and tested on 2.1.358. It also works with [Codex CLI](#codex-cli), with a longer setup.
+When you ask an AI for something, you never spell out every detail, so it fills the gaps with its own choices. Usually you never hear about them. `unasked` lists them where you type, so you can catch the wrong ones. **Permissions control what your AI can do. This shows what it assumed.**
 
-## How it looks
+| | [Claude Code](#claude-code) | [Codex CLI](#codex-cli) |
+|---|---|---|
+| Where choices appear | A clickable line above the input box | A clickable panel under Codex, and a numbered list in the reply |
+| Correct one | Click the option you want, then press Enter | Click the option you want, or reply with its number, then press Enter |
+| You need | Support for mods (function hooks), tested on 2.1.358 | Node.js 24 and tmux, tested on 0.180.0 |
+| After installing | Start a new chat | Open a new terminal, run `codex`, and trust the hook in `/hooks` |
 
-**Permissions control what Claude can do. This shows what Claude assumed.**
+## Claude Code
 
-When you ask Claude Code for something, you never spell out every detail, so Claude fills the gaps with its own choices. Usually you never hear about them. `unasked` puts them in one clickable line above your input box, so you can catch the wrong ones.
+![Clicking the orange line above the input box, then a choice, then a button that drafts the correction.](assets/demo-claude.gif)
+
+A line appears above your input box when Claude made choices you did not ask for:
 
 ```
 ▸ I made 2 choices without asking you · I left refunds out of the totals
@@ -48,7 +59,7 @@ In the chat itself each one is a single quiet line (`Noted: I left refunds out o
 
 To remove it: `claude plugin uninstall unasked@unasked`. To try a copy of this repository in one chat without installing it: `claude --plugin-dir <folder>`.
 
-## Use
+### Use
 
 1. Ask Claude for things as usual.
 2. Look above the input box. No line means there is nothing to check.
@@ -69,7 +80,7 @@ The line above the box covers your newest message only. Sending a correction doe
 
 `/unasked` shows how many choices were logged, looked at, changed, kept and never looked at. Opening a list counts as looking at what is in it.
 
-## What it does not do
+### What it does not do
 
 - **It does not catch everything.** Claude has to notice that it made a choice. If it doesn't, nothing is shown. An empty line is not proof that nothing was assumed.
 - **It tells you afterwards.** It does not block or undo anything. Permission prompts and Claude's own questions still do their jobs.
@@ -84,7 +95,9 @@ The line above the box covers your newest message only. Sending a correction doe
 
 ## Codex CLI
 
-Codex puts a numbered list in its reply. It marks uncertain choices with `?` and puts them first.
+![Clicking the Unasked panel under Codex, then a choice, then a button that drafts the correction.](assets/demo-codex.gif)
+
+Codex puts a numbered list in its reply, and the same choices open in a clickable panel below it. It marks uncertain choices with `?` and puts them first.
 
 ```text
 Total net sales: $80
@@ -97,11 +110,10 @@ Choices
 
 Reply with something like `Change 1 to gross sales. Keep the rest.` Codex uses the conversation to interpret the numbers. You can also ask why it made a choice. If you requested an exact output format, Codex may leave the list out.
 
-With Codex CLI, Node.js 24 and tmux on your PATH, run this where you want to keep the folder (tested with Codex CLI 0.180.0).
+With Codex CLI, Node.js 24 and tmux on your PATH, run this where you want to keep the folder:
 
-```bash
-git clone https://github.com/mrinalchaturvedi27/unasked.git
-node unasked/codex/install.mjs
+```sh
+git clone https://github.com/mrinalchaturvedi27/unasked.git && node unasked/codex/install.mjs
 ```
 
 The installer adds the plugin and enables the clickable panel in your zsh or Bash startup file. Open a new terminal outside tmux and run `codex`. In Codex, open [`/hooks`](https://developers.openai.com/codex/hooks#review-and-trust-hooks) to review and trust the `unasked` UserPromptSubmit hook. To remove the plugin and shell setup, run `node codex/install.mjs --uninstall` from the checkout.

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>unasked demo</title>
-<meta name="description" content="Catch the choices Claude made without asking you. Try it in your browser.">
+<meta name="description" content="Catch the choices your AI made without asking you. Try it in your browser.">
 <meta property="og:title" content="unasked">
-<meta property="og:description" content="Catch the choices Claude made without asking you.">
+<meta property="og:description" content="Catch the choices your AI made without asking you.">
 <meta property="og:image" content="https://mrinalchaturvedi27.github.io/unasked/assets/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
@@ -45,7 +45,7 @@
 </head>
 <body>
 <main>
-  <h1>Catch the choices Claude made without asking you</h1>
+  <h1>Catch the choices your AI made without asking you</h1>
   <p>The report below looks finished. Click the orange line to see what was decided along the way.</p>
   <div class="terminal">
     <div class="asked">› Write report.md with total sales per month from sales.csv</div>
@@ -59,13 +59,17 @@
       </table>
     </div>
     <div id="choices"></div>
-    <div class="entry"><span aria-hidden="true">›</span><textarea id="prompt" rows="1" aria-label="Message to Claude"></textarea></div>
+    <div class="entry"><span aria-hidden="true">›</span><textarea id="prompt" rows="1" aria-label="Message to the AI"></textarea></div>
     <div id="status" class="dim" role="status"></div>
   </div>
   <p class="again"><button id="again" type="button">Start again</button></p>
-  <p>This page is an imitation with a fixed example. No AI is running, and nothing you type leaves the page.</p>
-  <p>To use it for real in Claude Code:</p>
-  <pre><code>claude plugin install unasked --marketplace mrinalchaturvedi27/unasked</code></pre>
+  <p>This page imitates the Claude Code version with a fixed example. In Codex CLI, the same choices open in a panel under the input box. No AI is running, and nothing you type leaves the page.</p>
+  <p>To use it for real:</p>
+  <pre><code># Claude Code
+claude plugin install unasked --marketplace mrinalchaturvedi27/unasked
+
+# Codex CLI, with Node.js 24 and tmux
+git clone https://github.com/mrinalchaturvedi27/unasked.git &amp;&amp; node unasked/codex/install.mjs</code></pre>
   <p><a href="https://github.com/mrinalchaturvedi27/unasked">Source and documentation on GitHub</a></p>
 </main>
 <script type="module">
@@ -170,7 +174,7 @@ prompt.addEventListener('keydown', event => {
   const corrected = open.filter(c => sent.includes(`"${c.choice}"`))
   prompt.value = ''
   settle(corrected.length > 0 ? corrected : [...open])
-  status.textContent = 'In a real chat, Claude would start on this now. The demo stops here.'
+  status.textContent = 'In a real chat, your AI would start on this now. The demo stops here.'
 })
 
 function start() {
