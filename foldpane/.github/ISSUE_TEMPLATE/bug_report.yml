@@ -1,0 +1,35 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please remove private prompts and project data before posting.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run npx github:mrinalchaturvedi27/foldpane
+        2. Press Ctrl+G
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: Your operating system and terminal app, plus the output of the commands below.
+      value: |
+        OS:
+        Terminal app:
+        node --version:
+        tmux -V:
+        codex --version:
+    validations:
+      required: true
