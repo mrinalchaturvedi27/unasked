@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>unasked demo</title>
+<meta name="description" content="Catch the choices Claude made without asking you. Try it in your browser.">
+<meta property="og:title" content="unasked">
+<meta property="og:description" content="Catch the choices Claude made without asking you.">
+<meta property="og:image" content="https://mrinalchaturvedi27.github.io/unasked/assets/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg: #0f1115; --term: #161920; --line: #343a46; --text: #e6e8ec; --dim: #9aa3b2; --orange: #ff8700; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, sans-serif }
+  main { max-width: 860px; margin: 0 auto; padding: 48px 20px }
+  h1 { margin: 0 0 8px; font-size: 32px; line-height: 1.2; text-wrap: balance }
+  p { margin: 0 0 20px; color: var(--dim) }
+  a { color: #6fe3f5 }
+  .terminal { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--term); font: 14px/1.6 var(--mono) }
+  .asked { margin: 0 -6px 14px; padding: 2px 6px; background: #ffffff14 }
+  .reply { margin-bottom: 14px }
+  table { margin: 10px 0; border-collapse: collapse }
+  th, td { padding: 3px 14px; border: 1px solid var(--line); text-align: right; font-weight: normal }
+  th:first-child, td:first-child { text-align: left }
+  .dim { color: var(--dim) }
+  .orange { color: var(--orange) }
+  #choices { min-height: 9.6em }
+  #choices button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer }
+  #choices button:hover { background: #ffffff14 }
+  #choices .row { display: block; width: 100% }
+  .under { padding-left: 2ch }
+  .detail { padding-left: 6ch }
+  .actions { display: flex; flex-wrap: wrap; column-gap: 1ch }
+  .actions button { font-weight: bold }
+  .entry { display: flex; gap: 10px; margin-top: 10px; padding: 8px 0; border-block: 1px solid var(--line) }
+  textarea { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; resize: none; field-sizing: content }
+  #status { min-height: 1.6em; padding-top: 6px }
+  .again { margin: 20px 0 }
+  #again { padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--term); color: inherit; font: inherit; cursor: pointer }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px }
+  pre { overflow-x: auto; margin: 0 0 20px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--term); font: 14px/1.5 var(--mono) }
+</style>
+</head>
+<body>
+<main>
+  <h1>Catch the choices Claude made without asking you</h1>
+  <p>The report below looks finished. Click the orange line to see what was decided along the way.</p>
+  <div class="terminal">
+    <div class="asked">› Write report.md with total sales per month from sales.csv</div>
+    <div class="reply">
+      I wrote report.md with monthly sales from sales.csv.
+      <table>
+        <tr><th>Month</th><th>Sales</th></tr>
+        <tr><td>October 2026</td><td>220</td></tr>
+        <tr><td>November 2026</td><td>420</td></tr>
+        <tr><td>December 2026</td><td>135</td></tr>
+      </table>
+    </div>
+    <div id="choices"></div>
+    <div class="entry"><span aria-hidden="true">›</span><textarea id="prompt" rows="1" aria-label="Message to Claude"></textarea></div>
+    <div id="status" class="dim" role="status"></div>
+  </div>
+  <p class="again"><button id="again" type="button">Start again</button></p>
+  <p>This page is an imitation with a fixed example. No AI is running, and nothing you type leaves the page.</p>
+  <p>To use it for real in Claude Code:</p>
+  <pre><code>claude plugin install unasked --marketplace mrinalchaturvedi27/unasked</code></pre>
+  <p><a href="https://github.com/mrinalchaturvedi27/unasked">Source and documentation on GitHub</a></p>
+</main>
+<script type="module">
+// Imitates hooks/register.tsx by hand. Keep the wording and behaviour the same as there.
+const EXAMPLE = [
+  {
+    choice: 'I left pending orders out of the totals',
+    question: 'Do orders that are not paid yet count as sales?',
+    why: 'They have not been paid yet, so the money may never arrive.',
+    alternatives: ['pending orders included in the totals'],
+    unsure: true,
+  },
+  {
+    choice: 'I left refunds out of the totals',
+    question: 'Do refunded sales count towards the total?',
+    why: 'Refunded money went back, so counting it would overstate sales.',
+    alternatives: ['count every row', 'show refunds separately'],
+  },
+]
+const at = selector => document.querySelector(selector)
+const box = at('#choices'), prompt = at('#prompt'), status = at('#status')
+let open, isListOpen, picked
+
+const el = (tag, className, ...children) => {
+  const node = document.createElement(tag)
+  if (className) node.className = className
+  node.append(...children)
+  return node
+}
+const button = (className, onClick, ...children) => {
+  const node = el('button', className, ...children)
+  node.type = 'button'
+  node.addEventListener('click', onClick)
+  return node
+}
+const dim = text => el('span', 'dim', text)
+const orange = text => el('span', 'orange', text)
+const tag = c => (c.unsure ? 'not sure · ' : '')
+
+function settle(gone) {
+  open = open.filter(c => !gone.includes(c))
+  picked = undefined
+  draw()
+  if (open.length === 0) status.textContent = 'All checked, so the line is gone.'
+  box.querySelector('button')?.focus()
+}
+
+function startChange(c, want = '') {
+  prompt.value += (prompt.value.trim() ? '\n' : '') + `You chose: "${c.choice}" Instead, I want: ${want}`
+  prompt.focus()
+  status.textContent = want ? 'Drafted for you. Nothing is sent until you press Enter.' : 'Finish the sentence, then press Enter.'
+}
+
+function draw() {
+  box.replaceChildren()
+  if (open.length === 0) return
+  const one = !isListOpen ? undefined : open.length === 1 ? open[0] : picked
+  const isAlone = one && open.length > 1
+  const doubted = open.filter(c => c.unsure).length
+  const head = `I made ${open.length} ${open.length === 1 ? 'choice' : 'choices'} without asking you` +
+    (doubted > 0 && doubted < open.length ? ` · not sure about ${doubted}` : '')
+
+  const top = button('row', () => {
+    if (isAlone) picked = undefined
+    else isListOpen = !isListOpen
+    draw()
+    box.querySelector('button').focus()
+  }, dim(isListOpen ? '▾ ' : '▸ '), orange(isAlone ? `Choice ${open.indexOf(one) + 1} of ${open.length}` : head),
+  dim(isAlone ? ' · back to the list' : isListOpen ? '' : ` · ${open[0].choice}`))
+  top.setAttribute('aria-expanded', String(isListOpen))
+  box.append(top)
+  if (!isListOpen) return
+
+  if (one) {
+    box.append(
+      el('div', 'under', dim('▾ '), orange('? '), dim(tag(one)), one.choice),
+      el('div', 'detail',
+        el('div', 'dim', `Question: ${one.question}`),
+        el('div', 'dim', `Why: ${one.why}`),
+        el('div', 'actions',
+          button('', () => settle([one]), '[ OK, keep it ]'),
+          ...one.alternatives.map(want => button('', () => startChange(one, want), `[ Instead: ${want} ]`)),
+          button('', () => startChange(one), '[ Instead: something else ]'))),
+    )
+    return
+  }
+  for (const c of open) {
+    box.append(button('row under', () => {
+      picked = c
+      draw()
+      box.querySelector('.actions button').focus()
+    }, dim('▸ '), orange('? '), dim(tag(c)), c.choice))
+  }
+  box.append(el('div', 'under actions', button('', () => settle([...open]), '[ Keep all ]')))
+}
+
+prompt.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || event.shiftKey) return
+  event.preventDefault()
+  const sent = prompt.value.trim()
+  if (!sent) return
+  const corrected = open.filter(c => sent.includes(`"${c.choice}"`))
+  prompt.value = ''
+  settle(corrected.length > 0 ? corrected : [...open])
+  status.textContent = 'In a real chat, Claude would start on this now. The demo stops here.'
+})
+
+function start() {
+  open = [...EXAMPLE]
+  isListOpen = false
+  picked = undefined
+  prompt.value = ''
+  status.textContent = ''
+  draw()
+}
+at('#again').addEventListener('click', start)
+start()
+</script>
+</body>
+</html>
