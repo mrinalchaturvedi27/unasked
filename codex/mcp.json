@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "unasked": {
+      "command": "node",
+      "cwd": "./",
+      "args": ["codex/server.mjs"]
+    }
+  }
+}
