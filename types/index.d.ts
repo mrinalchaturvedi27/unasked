@@ -30,8 +30,10 @@ declare module 'claude-code' {
       carried: string[]
       /** The message being sent corrects a choice. */
       correcting: boolean
-      /** By line, or line and choice: whether the person has it open. */
+      /** By line: whether the person has its list open. */
       open: StateFamily<boolean>
+      /** By line: the id of the choice opened in it, shown alone; empty for the list. */
+      openRow: StateFamily<string>
     }
   }
 }

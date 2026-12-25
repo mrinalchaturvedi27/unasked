@@ -8,22 +8,27 @@ When you ask Claude Code for something, you never spell out every detail, so Cla
 ▸ I made 2 choices without asking you · I left refunds out of the totals
 ```
 
-Click it, then click a choice:
+Click it to see the list. Choices Claude was unsure about come first and say so:
 
 ```
-▾ I made 2 choices without asking you
+▾ I made 2 choices without asking you · not sure about 1
+  ▸ ? not sure · I left refunds out of the totals
   ▸ ? I grouped sales by month
-  ▾ ? I left refunds out of the totals
+  [ Keep all ]
+```
+
+Click a choice to see it alone, with its reason and buttons:
+
+```
+▾ Choice 1 of 2 · back to the list
+  ▾ ? not sure · I left refunds out of the totals
       Question: Do refunded sales count towards the total?
       Why: Refunded money went back, so counting it would overstate sales.
-      Claude was not sure about this one.
-      [ OK, keep it ]
-      [ Instead: count every row ]
-      [ Instead: show refunds separately ]
-      [ Instead: something else ]
+      [ OK, keep it ] [ Instead: count every row ]
+      [ Instead: show refunds separately ] [ Instead: something else ]
 ```
 
-Choices Claude was unsure about are listed first. In the chat itself each one is a single quiet line (`Noted: I left refunds out of the totals`), and Claude's reply does not describe them again.
+In the chat itself each one is a single quiet line (`Noted: I left refunds out of the totals`), and Claude's reply does not describe them again.
 
 ## Install
 
@@ -48,14 +53,14 @@ To remove it: `claude plugin uninstall unasked@unasked`.
 
 1. Ask Claude for things as usual.
 2. Look above the input box. No line means there is nothing to check.
-3. Click the line, then a choice, to see the reason.
+3. Click the line, then a choice, to see the reason. Click the top line again to go back to the list.
 4. Press a button:
    - **OK, keep it**: you agree. It is checked off, and the line goes when all are done.
    - **Instead: …**: one button for each other option Claude considered. It puts the whole correction in your input box, for example `You chose: "…" Instead, I want: count every row`. Press Enter to send it. Nothing is sent before that.
    - **Instead: something else**: puts `You chose: "…" Instead, I want: ` in your input box. Finish the sentence and press Enter.
    - **Keep all**: shown when more than one is unchecked.
 
-The line above the box covers your newest message only. Sending a correction does not count as moving on: the other choices for that request stay above the box until you send something else. Older choices stay under the message they were made for.
+The line above the box covers your newest message only. Sending a correction does not count as moving on: the other choices for that request stay above the box until you send something else. Older choices stay under the message they were made for. A choice is never shown in both places at once: the line under a message appears once the line above the box has let go of it.
 
 | Mark | Meaning |
 |---|---|
@@ -75,6 +80,7 @@ The line above the box covers your newest message only. Sending a correction doe
 - **Changes of meaning in rewritten text can go unlogged.** In tests, Claude sometimes turned "may slip" into "slips" while shortening notes, and logged nothing.
 - **Claude sometimes logs two decisions as one**, such as "I left out refunded, pending and cancelled orders". Use "something else" to change one half.
 - **A message you type while Claude is still working** takes the line away early. The choices stay under the earlier message.
+- **In a short terminal window** (about 24 rows) the "Question" line is left out, and a choice with three or more other options can still need a scroll to reach its last buttons.
 - **Where no list is drawn** (`claude -p`, the SDK), Claude describes its choices in the reply as usual.
 
 ## Privacy

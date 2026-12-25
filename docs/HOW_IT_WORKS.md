@@ -25,6 +25,7 @@ Instead: … ──> draft in the input box ──> you send it ──> changed 
 
 - **Who sent a message.** `claude -p` prompts arrive with the origin `unclassified`, not `sdk`. Leaving that out saved choices with no message, and no test noticed until a real run.
 - **Message ids.** One message can be drawn as several rows whose ids share the first 24 characters, so that part is the key.
+- **Rows above the input box are few.** The engine gives `maxRows`; in an 80×24 terminal the line gets about 8. Check any change to the opened choice at that size in a real terminal, since the tests do not lay anything out.
 - **Matching a correction.** A choice counts as changed only if the sent message still quotes it, in double quotes. The words around the quote can be edited.
 - **Order inside `prompt.submit`.** The engine adds the message to the chat inside `next()`, so `session.append` runs before `next()` returns. Whether a message is a correction has to be worked out before calling `next()`. The tests did not catch this; a real resumed run did.
 - **Telling Claude not to repeat itself** happens only where `prompt.compose` reports a surface, so a `claude -p` run does not show it. Check it in a real interactive chat.

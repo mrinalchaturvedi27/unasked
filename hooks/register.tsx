@@ -11,8 +11,11 @@ const choices = atom({ plugin: 'unasked', key: 'choices' } as const, [])
 const message = atom({ plugin: 'unasked', key: 'message' } as const, '')
 const carried = atom({ plugin: 'unasked', key: 'carried' } as const, [])
 const correcting = atom({ plugin: 'unasked', key: 'correcting' } as const, false)
-const open = atom({ plugin: 'unasked', key: 'open' } as const, false) // a family
+const open = atom({ plugin: 'unasked', key: 'open' } as const, false) // a family: is this list open
+const openRow = atom({ plugin: 'unasked', key: 'openRow' } as const, '') // a family: the choice opened in it
+const TAG = 'not sure · '
 const LOG_TOOL = 'mcp__unasked__log_choice'
+const LOG_TOOL_ONLY = /^mcp__unasked__log_choice$/ // a pattern: the name is not among the engine's own tools
 const at = (id: string) => ({ requestId: id })
 
 /** Who a message can come from and still be the person's own. `claude -p` rows are unclassified. */
@@ -55,70 +58,98 @@ const toggle = async ($: EngineInterface, id: string, list: readonly Choice[]): 
   await count($, 'seen', fresh.length)
 }
 
-/** The clickable line and, once open, the choices under it. */
+/**
+ * The clickable line. Open, it lists the choices; with one of them opened it shows that one alone,
+ * since the rows above the input box are few and the buttons must stay in view.
+ */
 const line = async (
   $: EngineInterface,
   { Box, Button, Text }: ReturnType<EngineInterface['ui']['resolve']>,
-  { id, list, width }: { id: string; list: readonly Choice[]; width: number },
+  { id, list, width, maxRows = 99 }: { id: string; list: readonly Choice[]; width: number; maxRows?: number },
 ) => {
   const isListOpen = await read($, memberOf(open, at(id)))
   const unchecked = list.filter(c => c.status === 'open')
+  const ordered = inOrder(list)
   const n = unchecked.length || list.length
+  const doubted = unchecked.filter(c => c.unsure).length
   const head =
     unchecked.length > 0
-      ? `I made ${n} ${n === 1 ? 'choice' : 'choices'} without asking you`
+      ? `I made ${n} ${n === 1 ? 'choice' : 'choices'} without asking you${doubted > 0 && doubted < n ? ` · not sure about ${doubted}` : ''}`
       : `${n} ${n === 1 ? 'choice' : 'choices'} here, all checked`
   const first = inOrder(unchecked.length > 0 ? unchecked : list)[0]!
+  const picked = await read($, memberOf(openRow, at(id)))
+  const one = !isListOpen ? undefined : list.length === 1 ? list[0] : list.find(c => c.id === picked)
+  const isAlone = one !== undefined && list.length > 1
+  const pick = (c?: Choice) => update($, memberOf(openRow, at(id)), was => (c && was !== c.id ? c.id : ''))
+  const mark = (c: Choice) => ({ open: '? ', kept: '✓ ', changed: '↻ ' })[c.status]
+  const tag = (c: Choice) => (c.unsure && c.status === 'open' ? TAG : '')
 
   const rows = []
-  for (const c of isListOpen ? inOrder(list) : []) {
+  for (const c of one || !isListOpen ? [] : ordered) {
+    rows.push(
+      <Button key={`${id}:${c.id}`} plain onPress={() => pick(c)}>
+        <Text dimColor>{'  ▸ '}</Text>
+        <Text color={c.status === 'open' ? ORANGE : undefined}>{mark(c)}</Text>
+        <Text dimColor>{tag(c)}</Text>
+        <Text>{cut(c.choice, width - 6 - tag(c).length)}</Text>
+      </Button>,
+    )
+  }
+  if (one) {
+    const c = one
     const rowId = `${id}:${c.id}`
-    const isShown = list.length === 1 || (await read($, memberOf(open, at(rowId))))
-    const mark = { open: '? ', kept: '✓ ', changed: '↻ ' }[c.status]
     rows.push(
       <Box flexDirection="column">
-        <Button key={rowId} plain onPress={() => update($, memberOf(open, at(rowId)), was => !was)}>
-          <Text dimColor>{isShown ? '  ▾ ' : '  ▸ '}</Text>
-          <Text color={c.status === 'open' ? ORANGE : undefined}>{mark}</Text>
-          <Text>{isShown ? c.choice : cut(c.choice, width - 6)}</Text>
-        </Button>
-        {isShown && (
-          <Box flexDirection="column" paddingLeft={6}>
-            <Text dimColor>Question: {c.question || 'not given'}</Text>
-            <Text dimColor>Why: {c.why || 'no reason was given'}</Text>
-            {c.unsure && <Text dimColor>Claude was not sure about this one.</Text>}
-            {c.status === 'open' && (
-              <Box flexDirection="column">
-                <Button key={`keep:${rowId}`} label="OK, keep it" onPress={() => decide($, [c.id], 'kept')} />
-                {c.alternatives.map((want, i) => (
-                  <Button
-                    key={`want${i}:${rowId}`}
-                    label={`Instead: ${cut(want, width - 20)}`}
-                    onPress={() => startChange($, c, want)}
-                  />
-                ))}
-                <Button
-                  key={`change:${rowId}`}
-                  label={c.alternatives.length > 0 ? 'Instead: something else' : 'Change it'}
-                  onPress={() => startChange($, c)}
-                />
-              </Box>
-            )}
+        <Button key={rowId} plain onPress={() => pick()}>
+          <Box>
+            <Text dimColor>{' ▾ '}</Text>
+            <Text color={c.status === 'open' ? ORANGE : undefined}>{mark(c)}</Text>
+            <Box flexShrink={1}>
+              <Text>
+                <Text dimColor>{tag(c)}</Text>
+                {c.choice}
+              </Text>
+            </Box>
           </Box>
-        )}
+        </Button>
+        <Box flexDirection="column" paddingLeft={6}>
+          {maxRows >= 12 && <Text dimColor>Question: {c.question || 'not given'}</Text>}
+          <Text dimColor>Why: {c.why || 'no reason was given'}</Text>
+          {c.status === 'open' && (
+            <Box flexDirection="row" flexWrap="wrap" columnGap={1}>
+              <Button key={`keep:${rowId}`} label="OK, keep it" onPress={() => decide($, [c.id], 'kept')} />
+              {c.alternatives.map((want, i) => (
+                <Button
+                  key={`want${i}:${rowId}`}
+                  label={`Instead: ${cut(want, width - 20)}`}
+                  onPress={() => startChange($, c, want)}
+                />
+              ))}
+              <Button
+                key={`change:${rowId}`}
+                label={c.alternatives.length > 0 ? 'Instead: something else' : 'Change it'}
+                onPress={() => startChange($, c)}
+              />
+            </Box>
+          )}
+        </Box>
       </Box>,
     )
   }
 
   return (
     <Box flexDirection="column">
-      <Button key={id} plain onPress={() => toggle($, id, list)}>
+      <Button key={id} plain onPress={() => (isAlone ? pick() : toggle($, id, list))}>
         <Text dimColor>{isListOpen ? '▾ ' : '▸ '}</Text>
-        <Text color={unchecked.length > 0 ? ORANGE : undefined}>{head}</Text>
-        <Text dimColor>{isListOpen ? '' : ` · ${cut(first.choice, width - head.length - 5)}`}</Text>
+        <Text color={unchecked.length > 0 ? ORANGE : undefined}>
+          {isAlone ? `Choice ${ordered.indexOf(one!) + 1} of ${list.length}` : head}
+        </Text>
+        <Text dimColor>
+          {isAlone ? ' · back to the list' : isListOpen ? '' : ` · ${cut(first.choice, width - head.length - 5)}`}
+        </Text>
       </Button>
       {rows}
-      {isListOpen && unchecked.length > 1 && (
+      {isListOpen && !one && unchecked.length > 1 && (
         <Box paddingLeft={2}>
           <Button
             key={`all:${id}`}
@@ -163,7 +194,7 @@ export const register: Register = on => {
   })
 
   // Answered here, ahead of the permission check: it only adds a line to this add-on's own list.
-  on('tool.call', { tool: LOG_TOOL }, async ($, e) => {
+  on('tool.call', { tool: LOG_TOOL_ONLY }, async ($, e) => {
     const input = e as unknown as Record<string, unknown>
     const one = fromInput(input, e.tool_use_id ?? crypto.randomUUID(), await read($, message))
     if (!one) return { deny: 'Give "choice" as one plain sentence.' }
@@ -215,6 +246,9 @@ export const register: Register = on => {
     const key = messageKey(e.requestId)
     const list = (await read($, choices)).filter(c => c.message === key)
     if (list.length === 0) return next(e)
+    // While these are above the input box they are not drawn twice.
+    const above = [await read($, message), ...(await read($, carried))]
+    if (above.includes(key) && list.some(c => c.status === 'open')) return next(e)
 
     const row = await next(e)
     const ui = $.ui.resolve(e)
@@ -233,6 +267,6 @@ export const register: Register = on => {
     const shown = [newest, ...(await read($, carried))]
     const list = (await read($, choices)).filter(c => c.status === 'open' && shown.includes(c.message))
     if (list.length === 0 || e.props.hasSurvey) return next(e)
-    return line($, $.ui.resolve(e), { id: 'now', list, width: e.props.bodyColumns })
+    return line($, $.ui.resolve(e), { id: 'now', list, width: e.props.bodyColumns, maxRows: e.props.maxRows })
   })
 }

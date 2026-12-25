@@ -51,7 +51,9 @@ Also note any wrong assumption that was **not** logged. The tool cannot count th
 - **A logged choice is one quiet line in the chat**, not the tool's raw fields.
 - **Claude's other options are buttons.** They draft the whole correction, and still send nothing.
 - **A correction is not moving on.** The request's other unchecked choices stay above the box while one is being corrected.
-- **Claude says which choices it doubted**, and those come first. The earlier "affects your results" mark was true for 28 of 29 choices, so it said nothing.
+- **An opened choice is shown alone.** The space above the input box is about 8 rows in a small terminal. With the whole list kept open, a choice's buttons were up to 12 rows out of view; alone, at most 2.
+- **A choice is drawn in one place at a time**: above the box while it is current, under its message afterwards.
+- **Claude says which choices it doubted**, in words on the row, and those come first. The earlier "affects your results" mark was true for 28 of 29 choices, so it said nothing.
 - **Choices live with the chat**, so resuming brings them back. At most 100 are kept per chat.
 
 ## Next, in order
