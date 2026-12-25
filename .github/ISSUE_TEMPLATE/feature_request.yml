@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest something unasked should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the situation first. If a choice went unnoticed or was not worth showing, say what you asked for and what was decided.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like unasked to do?
+    validations:
+      required: true

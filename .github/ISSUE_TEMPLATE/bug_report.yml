@@ -1,0 +1,35 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please remove private prompts and project data before posting.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Ask Claude to ...
+        2. Click the line above the input box
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      value: |
+        OS:
+        Terminal app:
+        claude --version (or codex --version):
+        unasked version (claude plugin list):
+        Fullscreen mode on or off:
+        For Codex, node --version and tmux -V:
+    validations:
+      required: true
