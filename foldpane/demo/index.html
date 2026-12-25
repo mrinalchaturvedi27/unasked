@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Foldpane demo</title>
-<meta name="description" content="Put clickable buttons under Codex CLI that write your next prompt. Try the panel in your browser.">
+<meta name="description" content="Put clickable buttons under your AI coding CLI that write your next prompt. Try the panel in your browser.">
 <meta property="og:title" content="Foldpane">
-<meta property="og:description" content="Put clickable buttons under Codex CLI that write your next prompt.">
+<meta property="og:description" content="Put clickable buttons under your AI coding CLI that write your next prompt.">
 <meta property="og:image" content="https://mrinalchaturvedi27.github.io/foldpane/assets/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
@@ -20,7 +20,7 @@
   a { color: var(--blue) }
   kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--text); font: 13px var(--mono) }
   .terminal { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--term); font: 14px/1.6 var(--mono) }
-  .codex { display: flex; flex-direction: column; min-height: 170px; padding: 14px 16px }
+  .host { display: flex; flex-direction: column; min-height: 170px; padding: 14px 16px }
   .label { color: var(--dim) }
   .entry { display: flex; gap: 10px; margin-top: auto; padding: 8px 0; border-block: 1px solid var(--line) }
   textarea { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; resize: none; field-sizing: content }
@@ -49,20 +49,20 @@
 </head>
 <body>
 <main>
-  <h1>Buttons under Codex that write your next prompt</h1>
+  <h1>Buttons under your AI coding CLI that write your next prompt</h1>
   <p>Press <kbd>Ctrl</kbd>+<kbd>G</kbd>, then <kbd>Enter</kbd> twice. Or click the bottom line.</p>
   <div class="terminal">
-    <div class="codex">
-      <div class="label">Codex (stand-in for this demo)</div>
-      <div class="entry"><span aria-hidden="true">›</span><textarea id="prompt" rows="1" aria-label="Codex prompt" placeholder="Ask Codex to do anything"></textarea></div>
+    <div class="host">
+      <div class="label">Your AI tool (stand-in for this demo)</div>
+      <div class="entry"><span aria-hidden="true">›</span><textarea id="prompt" rows="1" aria-label="Prompt" placeholder="Ask your AI tool to do anything"></textarea></div>
       <div id="status" role="status"></div>
     </div>
     <div id="panel" tabindex="0" role="application" aria-label="Foldpane panel. Use the arrow keys, Enter and Escape."></div>
   </div>
   <p class="try"><button id="toggle" type="button">Open or close the panel</button></p>
-  <p>The panel here runs the same code as the terminal version. Codex is only imitated, and nothing you type leaves this page.</p>
-  <p>To use it with the real Codex CLI, with Node.js 24 and tmux installed:</p>
-  <pre><code>npx github:mrinalchaturvedi27/foldpane</code></pre>
+  <p>The panel here runs the same code as the terminal version. The AI tool is only imitated, and nothing you type leaves this page.</p>
+  <p>To use it for real, with Node.js 24 and tmux installed:</p>
+  <pre><code>npx github:mrinalchaturvedi27/foldpane claude   # or codex</code></pre>
   <p><a href="https://github.com/mrinalchaturvedi27/foldpane">Source and documentation on GitHub</a></p>
 </main>
 <script type="module" src="../examples/prompts.mjs"></script>

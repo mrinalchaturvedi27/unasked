@@ -7,9 +7,10 @@ import { setTimeout as wait } from 'node:timers/promises'
 
 const cli = resolve(import.meta.dirname, '../cli.mjs')
 const which = name => execFileSync('/bin/sh', ['-c', 'command -v ' + name], { encoding: 'utf8' }).trim()
-// Stands in for Codex: enables bracketed paste, prints its input and exits on q.
-const codex = `#!${process.execPath}
+// Stands in for the AI tool: prints its arguments, enables bracketed paste, prints its input and exits on q.
+const host = `#!${process.execPath}
 process.stdin.setRawMode(true)
+console.log('ARGS ' + JSON.stringify(process.argv.slice(2)))
 console.log('\\x1b[?2004hREADY ' + process.env.TMUX.split(',')[0] + ' END')
 process.stdin.on('data', data => String(data) === 'q' ? process.exit() : console.log(JSON.stringify(String(data))))
 `
@@ -19,8 +20,8 @@ function start(t, tools, ...args) {
   const cwd = mkdtempSync('/tmp/kit-test-')
   const bin = cwd + '/bin'
   mkdirSync(bin)
-  for (const name of tools) {
-    if (name === 'codex') writeFileSync(bin + '/codex', codex, { mode: 0o755 })
+  for (const name of ['ps', ...tools]) {
+    if (['codex', 'claude'].includes(name)) writeFileSync(bin + '/' + name, host, { mode: 0o755 })
     else symlinkSync(name === 'node' ? process.execPath : which(name), bin + '/' + name)
   }
   // npx also starts the command through a link.
@@ -85,7 +86,35 @@ test('the command opens the panel it was asked for', async t => {
   await visible('No tracked changes available')
 })
 
-test('the command explains itself when the panel is unknown', async t => {
-  const { visible } = start(t, ['node'], 'unknown')
-  assert.match(await visible('EXIT=1'), /Usage: foldpane/)
+test('the command opens the tool it was given, with its arguments', async t => {
+  const { keys, visible } = start(t, ['node', 'tmux', 'claude'], 'prompts', 'claude', '--resume', "it's; here")
+  await visible('ARGS ["--resume","it\'s; here"]')
+  await visible('Prompt library')
+  keys('C-g')
+  await visible('▶ › Reproduce a bug')
+  keys('Enter')
+  await visible('▶ Investigate')
+  keys('Enter')
+  await visible('200~Find the smallest reproduction')
+})
+
+test('a draft is never inserted into a shell', async t => {
+  const { keys, visible } = start(t, ['node', 'tmux', 'bash'], 'bash', '--norc', '--noprofile')
+  await visible('Prompt library')
+  keys('C-g')
+  await visible('▶ › Reproduce a bug')
+  keys('Enter')
+  await visible('▶ Investigate')
+  keys('Enter')
+  assert.doesNotMatch(await visible('Not inserted'), /Find the smallest reproduction/)
+})
+
+test('the command names a tool that does not exist', async t => {
+  const { visible } = start(t, ['node', 'tmux'], 'unknown')
+  assert.match(await visible('EXIT=1'), /Could not find unknown\./)
+})
+
+test('the command explains itself', async t => {
+  const { visible } = start(t, ['node'], '--help')
+  assert.match(await visible('EXIT=0'), /Usage: foldpane/)
 })

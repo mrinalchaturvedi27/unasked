@@ -14,25 +14,35 @@ export function mount(options, socket, target) {
   const blue = '\x1b[96m'
   const reset = '\x1b[0m'
 
-  function returnToCodex() {
+  function returnToHost() {
     keyboard = false
     cursor = undefined
     tmux(['select-pane', '-t', target])
   }
 
+  // Paste only into the tool the launcher started. Refuse a shell, a program
+  // the tool opened (such as an editor), a scrollback view or a terminal that
+  // would treat pasted text as typing.
+  function acceptsPaste() {
+    const state = tmux(['display-message', '-p', '-t', target,
+      '#{pane_in_mode}:#{bracket_paste_flag}:#{pane_pid}:#{pane_current_command}']).stdout?.trim()
+    const [, pid, command] = state?.match(/^0:1:(\d+):(.+)$/) ?? []
+    if (!pid || /^-?(?:sh|bash|zsh|fish|dash|ksh|tcsh|csh|nu|pwsh)$/.test(command)) return false
+    const foreground = spawnSync('ps', ['-o', 'tpgid=', '-p', pid], { encoding: 'utf8' })
+    return foreground.stdout?.trim() === pid
+  }
+
   function paste(draft) {
-    // Refuse to type into a shell, a scrollback view or a non-paste terminal.
-    const state = tmux(['display-message', '-p', '-t', target, '#{pane_in_mode}:#{bracket_paste_flag}:#{pane_current_command}'])
     const name = randomUUID()
-    if (!/^0:1:(codex|node)$/.test(state.stdout?.trim()) ||
+    if (!acceptsPaste() ||
         tmux(['load-buffer', '-b', name, '-'], draft).status !== 0 ||
         tmux(['paste-buffer', '-p', '-d', '-b', name, '-t', target]).status !== 0) {
       tmux(['delete-buffer', '-b', name])
-      notice = 'Open the Codex prompt and try again.'
+      notice = 'Not inserted. Go back to the prompt above and try again.'
       return
     }
-    returnToCodex()
-    notice = 'Draft inserted. Edit or send in Codex.'
+    returnToHost()
+    notice = 'Draft inserted. Edit it above, then press Enter to send.'
     return true
   }
 
@@ -46,14 +56,14 @@ export function mount(options, socket, target) {
   let shortcutBound = false
   function draw() {
     const list = open()
-    // Leave Ctrl+G available to Codex whenever the panel is empty.
+    // Leave Ctrl+G available to the tool above whenever the panel is empty.
     if (shortcutBound !== Boolean(list.length)) {
       shortcutBound = Boolean(list.length)
       tmux(shortcutBound ? ['bind-key', '-n', 'C-g', focus] : ['unbind-key', '-n', 'C-g'])
     }
     if (!list.length) {
       if (expanded) expand(false)
-      if (keyboard) returnToCodex()
+      if (keyboard) returnToHost()
     }
     const entry = list.find(c => c.id === selected)
     if (!entry) selected = undefined
@@ -111,7 +121,7 @@ export function mount(options, socket, target) {
   stdout.write('\x1b[?25l\x1b[?1000h\x1b[?1006h')
   stdout.on('resize', draw)
   // Bind only in the launcher's private tmux server. The control byte is
-  // delivered to this pane, leaving Codex's own arrow keys and Enter untouched.
+  // delivered to this pane, leaving the tool's own arrow keys and Enter untouched.
   const focus = 'select-pane -t ' + process.env.TMUX_PANE + ' ; send-keys -t ' + process.env.TMUX_PANE + ' C-g'
   tmux(['bind-key', 'u', focus])
   tmux(['bind-key', '-n', 'F6', focus])
@@ -123,7 +133,7 @@ export function mount(options, socket, target) {
       if (!expanded) expand(true)
       if (selected) cursor = 0
     } else if (!keyboard || ['\x07', '\x1b', '\x03'].includes(key)) {
-      returnToCodex()
+      returnToHost()
       if (expanded) expand(false)
     } else if (key === 'A' || key === 'B') {
       const index = buttons.findIndex(r => r.key === cursor)
@@ -133,7 +143,7 @@ export function mount(options, socket, target) {
         cursor = selected
         selected = undefined
       } else {
-        returnToCodex()
+        returnToHost()
         expand(false)
       }
     } else if (key === '\r' || (key === 'C' && !selected)) {
@@ -144,7 +154,7 @@ export function mount(options, socket, target) {
 
   function mouse(button, y) {
     notice = ''
-    returnToCodex()
+    returnToHost()
     if (button === 64 || button === 65) offset += button === 64 ? -1 : 1
     if (button === 0 && actions[y - 1]) {
       offset = 0

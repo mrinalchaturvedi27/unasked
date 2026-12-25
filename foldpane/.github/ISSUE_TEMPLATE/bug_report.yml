@@ -16,7 +16,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Run npx github:mrinalchaturvedi27/foldpane
+        1. Run npx github:mrinalchaturvedi27/foldpane claude
         2. Press Ctrl+G
     validations:
       required: true
@@ -30,6 +30,6 @@ body:
         Terminal app:
         node --version:
         tmux -V:
-        codex --version:
+        AI tool and its version:
     validations:
       required: true

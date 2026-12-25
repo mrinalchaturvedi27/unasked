@@ -10,12 +10,15 @@ export interface PanelItem {
 }
 export interface PanelOptions {
   title: string
+  /** The tool to open above the panel. Default: codex. */
+  command?: string
   empty?: string
   dismissAll?: string
   items?: () => PanelItem[]
+  /** Codex only. */
   server?: { name: string, entry: URL }
   afterPaste?: (item: PanelItem) => PanelItem
   onEvent?: (value: unknown) => PanelItem | undefined
 }
-export function launch(options: PanelOptions, codexArgs?: string[]): void
+export function launch(options: PanelOptions, args?: string[]): void
 export function sendEvent(socket: string | undefined, value: unknown): void

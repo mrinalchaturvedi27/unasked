@@ -1,5 +1,5 @@
 // Runs the real panel code (../src/terminal.mjs) in a browser. Only the parts
-// around it are stand-ins: tmux, the local socket, the terminal and Codex.
+// around it are stand-ins: tmux, the local socket, the terminal and the AI tool.
 import { mount } from '../src/terminal.mjs'
 
 const panel = document.querySelector('#panel')
@@ -15,6 +15,9 @@ const stdout = {
   write: paint,
 }
 const stdin = { setRawMode() {}, on(event, listener) { if (event === 'data') send = listener } }
+
+// The example reads its arguments before it calls launch().
+globalThis.process = { stdin, stdout, argv: [], env: { TMUX_PANE: '%1' } }
 
 const colors = { '38;5;208': 'orange', 96: 'blue', 7: 'inverse' }
 
@@ -47,10 +50,11 @@ function insert(draft) {
   status.textContent = 'Draft inserted. Nothing is sent until you press Enter.'
 }
 
-export function spawnSync(_command, args, { input } = {}) {
+export function spawnSync(command, args, { input } = {}) {
+  if (command === 'ps') return { status: 0, stdout: '1\n' }
   const [name] = args
   const value = flag => args[args.indexOf(flag) + 1]
-  if (name === 'display-message') return { status: 0, stdout: '0:1:codex\n' }
+  if (name === 'display-message') return { status: 0, stdout: '0:1:1:demo\n' }
   if (name === 'load-buffer') buffers.set(value('-b'), input)
   if (name === 'paste-buffer') insert(buffers.get(value('-b')))
   if (name === 'select-pane') prompt.focus()
@@ -61,7 +65,6 @@ export const createServer = () => ({ listen: (_socket, ready) => ready() })
 export const randomUUID = () => String(Math.random())
 
 export function launch(options) {
-  globalThis.process = { stdin, stdout, env: { TMUX_PANE: '%1' } }
   measure()
   mount(options, '', '%0')
   prompt.focus()
@@ -91,7 +94,7 @@ document.addEventListener('keydown', event => {
     send(keys[event.key])
   } else if (document.activeElement === prompt && event.key === 'Enter') {
     event.preventDefault()
-    if (prompt.value.trim()) status.textContent = 'In a real session, Codex would start on this now. The demo stops here.'
+    if (prompt.value.trim()) status.textContent = 'In a real session, your AI tool would start on this now. The demo stops here.'
   }
 })
 prompt.addEventListener('input', () => { status.textContent = '' })

@@ -1,10 +1,11 @@
 {
   "name": "foldpane",
   "version": "1.0.0",
-  "description": "Put clickable buttons under Codex CLI that write your next prompt.",
+  "description": "Put clickable buttons under your AI coding CLI that write your next prompt.",
   "keywords": [
+    "claude-code",
     "codex",
-    "codex-cli",
+    "ai",
     "cli",
     "tmux",
     "terminal",

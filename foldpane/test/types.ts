@@ -7,7 +7,7 @@ const item: PanelItem = {
   actions: [{ label: 'Prepare', draft: 'A draft' }, { label: 'Done', dismiss: true }],
 }
 
-launch({ title: 'Panel', items: () => [item], onEvent: () => undefined }, ['resume'])
+launch({ title: 'Panel', command: 'claude', items: () => [item], onEvent: () => undefined }, ['resume'])
 sendEvent(undefined, { any: 'json' })
 
 // @ts-expect-error an action is a draft or a dismissal, never both

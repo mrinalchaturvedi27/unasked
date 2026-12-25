@@ -25,4 +25,10 @@ function changes() {
   })
 }
 
-launch({ title: 'Git review', empty: 'No tracked changes available', items: changes })
+// Usage: node review.mjs [tool] [arguments for the tool]
+launch({
+  command: process.argv[2],
+  title: 'Git review',
+  empty: 'No tracked changes available',
+  items: changes,
+}, process.argv.slice(3))

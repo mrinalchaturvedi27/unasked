@@ -4,7 +4,7 @@ New here? Start with a [good first issue](https://github.com/mrinalchaturvedi27/
 
 ## Set up
 
-You need Node.js 24, Git and tmux. You don't need Codex or an account to run the tests.
+You need Node.js 24, Git and tmux. You don't need an AI tool or an account to run the tests.
 
 ```sh
 git clone https://github.com/mrinalchaturvedi27/foldpane.git
@@ -13,7 +13,7 @@ npm install
 npm test
 ```
 
-To try your changes in Codex, run `node cli.mjs` outside tmux. For the browser demo, run `npx http-server` and open `/demo/`.
+To try your changes for real, run `node cli.mjs claude` or `node cli.mjs codex` outside tmux. For the browser demo, run `npx http-server` and open `/demo/`.
 
 ## Where things are
 
@@ -38,5 +38,5 @@ CI runs the same checks on Linux and macOS.
 
 - Add a test when you change behaviour, and update the README if people will notice the change.
 - Keep the package free of runtime dependencies.
-- Never send anything to Codex on the user's behalf. Drafts wait for the user to press Enter.
+- Never send anything to the AI tool on the user's behalf. Drafts wait for the user to press Enter.
 - Keep each pull request to one change, and say what you tested by hand.
