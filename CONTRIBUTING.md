@@ -45,5 +45,5 @@ If you changed `hooks/instructions.ts` or how messages are matched, also try it 
 - Write what people see in plain language, for someone who does not read code.
 - Orange means one thing: a choice nobody has checked.
 - Keep it free of dependencies, network requests and a build step.
-- Update the README when something people can see changes.
+- When something people can see changes, update the guides in `docs/`. Keep the README short.
 - Keep each pull request to one change, and say what you tested by hand.

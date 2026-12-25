@@ -12,4 +12,4 @@ Shows the choices Claude made without asking, in one clickable line. Read docs/P
 - Orange means one thing: a choice nobody has checked.
 - No network, no files read, no dependencies, no build step.
 - Logic goes in `hooks/choices.ts` and stays free of the engine; drawing stays in `hooks/register.tsx`.
-- Update the README when behaviour a person can see changes, including its limits.
+- When behaviour a person can see changes, including its limits, update the guides in `docs/`. Keep the README short.
